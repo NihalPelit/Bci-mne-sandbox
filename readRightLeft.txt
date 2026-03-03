@@ -1,0 +1,117 @@
+1. Satır: Haritayı Çıkarmak
+Python
+** events, _ = mne.events_from_annotations(raw_motor)
+Anlamı: "Ey Bilgisayar! Bu hamurun (raw_motor) üzerindeki gizli işaretleri (T1, T2) bul ve bana getir."
+
+events: Bu, bilgisayarın oluşturduğu bir Koordinat Listesidir. Şuna benzer:
+
+"3. saniyede Tip 2 olayı var."
+
+"8. saniyede Tip 3 olayı var."
+
+_ (Alt çizgi): Python'da "Burası çöp, ilgilenmiyorum" demektir. Fonksiyon bize iki şey verir (Olaylar ve Olay Kimlikleri). Biz sadece Olayları istiyoruz, ikincisini çöpe atıyoruz.
+
+=======================================================================================================================================================
+
+2. Satır: İsimlendirmek (Etiketlemek)
+Python
+****event_id = {'Dinlenme': 1, 'Sol_Yumruk': 2, 'Sag_Yumruk': 3}
+Anlamı: Bilgisayar sayılarla (1, 2, 3) konuşur ama biz insanız, kelimelerle konuşuruz.
+
+Bu satır bir Sözlüktür. Bilgisayara şunu öğretiyoruz:
+
+"Bak koçum, nerede 1 görürsen ona 'Dinlenme' de."
+
+"Nerede 2 görürsen ona 'Sol_Yumruk' de."
+
+"Nerede 3 görürsen ona 'Sag_Yumruk' de."
+
+Böylece grafik çizerken "Tip 2" yazmayacak, "Sol Yumruk" yazacak.
+
+=======================================================================================================================================================
+
+3. Satır: Kesim İşlemi (En Önemlisi!) ✂️
+Python
+***epochs = mne.Epochs(raw_motor, events, event_id=event_id, 
+                    tmin=-1, tmax=4, 
+                    baseline=None, preload=True)
+Bu komut, Kurabiye Kalıbını (Epochs) çalıştırır. İçindeki ayarlar (parametreler) şunlardır:
+
+raw_motor (Hamur): Hangi veriyi keseceğim? (Bizim indirdiğimiz 60 saniyelik dosya).
+
+events (Kesim Noktaları): Nereden keseceğim? (Az önce çıkardığımız harita).
+
+event_id (Etiketler): Kestiğim parçaların üzerine ne yazayım? (Sol, Sağ...).
+
+tmin=-1 (Geriye Git):
+
+Burası çok kritik! Olay (T1) tam 0. saniyede başlar.
+
+-1 demek: "Olay başlamadan 1 saniye öncesini de al."
+
+Neden? Adamın elini kaldırmadan önceki sakin halini görmek için.
+
+tmax=4 (İleri Git):
+
+Olay başladıktan sonra 4 saniye daha kaydet ve kes.
+
+Böylece elimizde toplam 5 saniyelik (-1'den 4'e kadar) minik klipler olur.
+
+baseline=None: "Şimdilik verinin ayarlarıyla oynama, olduğu gibi kes." (İleride buna döneceğiz).
+
+preload=True: "Kestiğin bu parçaları RAM'e yükle ki hızlı çalışalım."
+=======================================================================================================================================================
+
+🧩 Özet: Ne Oldu?
+Bu kod çalıştıktan sonra epochs adında yeni bir kutumuz oldu.
+
+Eskiden: 1 tane uzun 60 saniyelik dosyamız vardı.
+
+Şimdi: Kutunun içinde belki 15 tane "Sol Yumruk", 15 tane "Sağ Yumruk" klibi var. Hepsi 5'er saniyelik, paketlenmiş ve hazır.
+
+=======================================================================================================================================================
+
+📦 1. Durum Neydi? (Raw Data)
+Elimizde 2 dakikalık, karışık bir video kaseti vardı.
+Bu kasetin içinde adam bazen duruyor, bazen sol elini kaldırıyor, bazen sağ elini kaldırıyor. Ama hepsi peş peşe ve karışıktı.
+
+Biz bu haliyle yapay zekaya (veya kendi gözümüze) bir şey öğretemeyiz.
+"Bak şurası sol, hayır dur şurası sağ..." derken kafa karışır.
+
+✂️ 2. Şu An Ne Yaptık? (Epoching)
+Sen az önce eline makası aldın ve o kaseti kestin.
+Masaya 3 tane kutu koydun ve kestiğin parçaları içlerine attın:
+
+📦 Kutu 1 (Sol_Yumruk): İçinde 8 tane tertemiz, sadece sol elin düşünüldüğü 5'er saniyelik video var.
+
+📦 Kutu 2 (Sag_Yumruk): İçinde 7 tane sadece sağ elin düşünüldüğü video var.
+
+📦 Kutu 3 (Dinlenme): İçinde 14 tane boş boş durduğu video var.
+
+🎯 3. Amacımız Ne? (Büyük Final)
+Artık amacımıza ulaşmak için son bir adım kaldı: KIYASLAMA.
+
+Amacımız şuydu:
+
+"Adam SAĞ elini düşündüğünde beyinde ne değişiyor, SOL elini düşündüğünde ne değişiyor?"
+
+Şimdi elimizde ayrıştırılmış kutular olduğu için şunu yapabiliriz:
+
+Sol Kutusunun ortalamasını al (PSD çiz).
+
+Sağ Kutusunun ortalamasını al (PSD çiz).
+
+Bu ikisini ÜST ÜSTE koy ve farka bak!
+
+🔮 Beklentimiz (Hipotez)
+Eğer teorimiz (Nörobilim) doğruysa şunu görmeliyiz:
+
+Sol El Kutusuna baktığımızda:
+
+Beynin SAĞ tarafında (C4) o meşhur 10 Hz tepesi ÇÖKMELİ (Çünkü sağ beyin çalışıyor).
+
+Sol taraf (C3) hala dinleniyor (Tepe duruyor).
+
+Sağ El Kutusuna baktığımızda:
+
+Tam tersi! Beynin SOL tarafında (C3) tepe ÇÖKMELİ.
